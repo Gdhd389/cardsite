@@ -8,7 +8,7 @@
   <title>Card.site — веб-студия</title>
   <link rel="icon" href="assets/mark.png">
   <link rel="stylesheet" href="styles.css">
-  <script type="module" src="main.js"></script>
+  <script type="module" src="main.js?v=brief-2"></script>
 </head>
 <body>
   <a class="skip" href="#work">К примерам сайтов</a>
@@ -194,7 +194,7 @@
 
     <section class="brief" id="brief">
       <div class="shell brief-inner">
-        <div><p class="eyebrow"><span></span> Ваш проект</p><h2>Расскажите<br>о проекте.</h2><p>Соберите короткий бриф. Его можно скопировать или скачать для обсуждения с командой.</p></div>
+        <div><p class="eyebrow"><span></span> Ваш проект</p><h2>Расскажите<br>о проекте.</h2><p>Соберите бриф в браузере. Скопируйте текст или скачайте TXT и передайте его команде.</p></div>
         <form id="brief-form">
           <fieldset>
             <legend>Что вам нужно?</legend>
@@ -205,9 +205,9 @@
             </div>
           </fieldset>
           <label class="field">Расскажите о задаче
-            <textarea name="task" rows="4" required maxlength="1800" placeholder="Чем занимается бизнес и что должен делать сайт?"></textarea>
+            <textarea id="brief-task" rows="4" required maxlength="1800" placeholder="Чем занимается бизнес и что должен делать сайт?"></textarea>
           </label>
-          <button type="submit" class="button button-black">Собрать бриф</button>
+          <button id="brief-submit" type="submit" class="button button-black" disabled>Собрать бриф</button>
         </form>
       </div>
     </section>

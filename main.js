@@ -126,7 +126,7 @@ document.querySelectorAll('[data-pick]').forEach(link => link.addEventListener('
 const briefDialog = document.querySelector('#brief-dialog');
 const briefResult = document.querySelector('#brief-result');
 const briefStatus = document.querySelector('#brief-status');
-const task = brief.elements.task;
+const task = document.querySelector('#brief-task');
 task.addEventListener('input', () => task.setCustomValidity(''));
 brief.addEventListener('submit', event => {
   event.preventDefault();
@@ -139,6 +139,7 @@ brief.addEventListener('submit', event => {
   briefStatus.textContent = '';
   briefDialog.showModal();
 });
+document.querySelector('#brief-submit').disabled = false;
 document.querySelector('#copy-brief').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(briefResult.value);
