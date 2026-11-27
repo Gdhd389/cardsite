@@ -5,6 +5,9 @@ const requestId = /^(\d{13})-([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });
 const recent = new Map();
+const loginAttempts = new Map();
+const credentialKey = 'admin/credentials';
+const sessionLifetime = 20 * 60 * 1000;
 
 function json(body, status = 200, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -18,11 +21,11 @@ function json(body, status = 200, headers = {}) {
   });
 }
 
-function cors(request) {
+function cors(request, admin = false) {
   return request.headers.get('Origin') === siteOrigin ? {
     'Access-Control-Allow-Origin': siteOrigin,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Methods': admin ? 'GET, POST, PATCH, DELETE, OPTIONS' : 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': admin ? 'Content-Type, Authorization' : 'Content-Type',
     'Access-Control-Max-Age': '600',
     Vary: 'Origin',
   } : null;
@@ -57,7 +60,7 @@ function storageKey(id) {
   return match ? 'requests/' + String(9999999999999 - Number(match[1])).padStart(13, '0') + '-' + match[2] : null;
 }
 
-function permit(ip, now) {
+function permit(recent, ip, now, duration, limit) {
   if (!ip) return true;
   if (recent.size >= 512) {
     for (const [address, counter] of recent) if (now >= counter.until) recent.delete(address);
@@ -65,11 +68,11 @@ function permit(ip, now) {
   }
   const counter = recent.get(ip);
   if (!counter || now >= counter.until) {
-    recent.set(ip, { count: 1, until: now + 60_000 });
+    recent.set(ip, { count: 1, until: now + duration });
     return true;
   }
   counter.count += 1;
-  return counter.count <= 8;
+  return counter.count <= limit;
 }
 
 async function keyFor(env) {
@@ -116,7 +119,7 @@ async function receive(request, env, headers) {
     || !types.includes(body?.service) || !name || !contact || !task || body.agree !== true) {
     return json({ error: 'invalid_input' }, 400, headers);
   }
-  if (!permit(request.headers.get('CF-Connecting-IP'), now)) {
+  if (!permit(recent, request.headers.get('CF-Connecting-IP'), now, 60_000, 8)) {
     return json({ error: 'rate_limited' }, 429, { ...headers, 'Retry-After': '60' });
   }
   if (typeof body.website === 'string' && body.website.length) {
@@ -129,19 +132,105 @@ async function receive(request, env, headers) {
   return json({ accepted: true }, 201, headers);
 }
 
-async function authorized(request, expected) {
-  const value = request.headers.get('Authorization');
-  if (!/^[a-f0-9]{64}$/.test(expected ?? '') || !/^Bearer [a-f0-9]{64}$/.test(value ?? '')) return false;
-  const pair = await Promise.all([value.slice(7), expected].map(item => crypto.subtle.digest('SHA-256', encoder.encode(item))));
-  const first = new Uint8Array(pair[0]);
-  const second = new Uint8Array(pair[1]);
+function toHex(bytes) {
+  return Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+}
+
+function randomHex(size) {
+  return toHex(crypto.getRandomValues(new Uint8Array(size)));
+}
+
+async function digest(text) {
+  return toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(text))));
+}
+
+function sameDigest(a, b) {
+  if (a.length !== b.length) return false;
   let different = 0;
-  for (let i = 0; i < first.length; i += 1) different |= first[i] ^ second[i];
+  for (let i = 0; i < a.length; i += 1) different |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return different === 0;
 }
 
+function bearer(request) {
+  return /^Bearer ([a-f0-9]{64})$/.exec(request.headers.get('Authorization') ?? '')?.[1];
+}
+
+function authorized(request, expected) {
+  const value = bearer(request);
+  return Boolean(value && /^[a-f0-9]{64}$/.test(expected ?? '') && sameDigest(value, expected));
+}
+
+async function credentials(env) {
+  const object = await env.BUCKET.get(credentialKey);
+  return object ? { object, data: await decodeObject(await keyFor(env), object) } : null;
+}
+
+async function credentialAdmin(request, env) {
+  if (!authorized(request, env.INBOX_SERVICE_TOKEN)) return json({ error: 'unauthorized' }, 401);
+  const current = await credentials(env);
+  if (request.method === 'GET') return json({ configured: Boolean(current), login: current?.data.login ?? null });
+  if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+  const login = 'cardsite-' + randomHex(5);
+  const password = 'cs_' + randomHex(24);
+  const salt = randomHex(16);
+  const auth = { login, salt, passwordHash: await digest(salt + ':' + password), epoch: randomHex(16) };
+  const written = await env.BUCKET.put(credentialKey, await seal(await keyFor(env), credentialKey, auth), {
+    onlyIf: current ? { etagMatches: current.object.etag } : { etagDoesNotMatch: '*' },
+  });
+  return written ? json({ login, password }, 201) : json({ error: 'conflict' }, 409);
+}
+
+async function login(request, env) {
+  const now = Date.now();
+  if (!permit(loginAttempts, request.headers.get('CF-Connecting-IP'), now, 600_000, 7)) {
+    return json({ error: 'rate_limited' }, 429, { 'Retry-After': '600' });
+  }
+  let form;
+  try { form = await readJson(request, 2048); }
+  catch { return json({ error: 'invalid_credentials' }, 401); }
+  const user = field(form?.login, 70);
+  const password = typeof form?.password === 'string' && form.password.length <= 128 ? form.password : '';
+  const configured = (await credentials(env))?.data;
+  const hash = await digest((configured?.salt ?? 'missing') + ':' + password);
+  if (!configured || !sameDigest(configured.passwordHash, hash) || user !== configured.login) {
+    return json({ error: 'invalid_credentials' }, 401);
+  }
+  const token = randomHex(32);
+  const record = { expires: now + sessionLifetime, epoch: configured.epoch };
+  await env.BUCKET.put('sessions/' + await digest(token), JSON.stringify(record));
+  return json({ token, expires: record.expires });
+}
+
+async function findSession(request, env) {
+  const token = bearer(request);
+  if (!token) return null;
+  const key = 'sessions/' + await digest(token);
+  const object = await env.BUCKET.get(key);
+  if (!object) return null;
+  const session = JSON.parse(decoder.decode(await object.arrayBuffer()));
+  const configured = (await credentials(env))?.data;
+  if (!configured || session.epoch !== configured.epoch || Date.now() >= session.expires) {
+    await env.BUCKET.delete(key);
+    return null;
+  }
+  return key;
+}
+
+async function adminRoute(request, env, url) {
+  if (url.pathname === '/admin/login') {
+    return request.method === 'POST' ? login(request, env) : json({ error: 'method_not_allowed' }, 405);
+  }
+  const session = await findSession(request, env);
+  if (!session) return json({ error: 'unauthorized' }, 401);
+  if (url.pathname === '/admin/requests') return inbox(request, env, url);
+  if (url.pathname === '/admin/session' && request.method === 'DELETE') {
+    await env.BUCKET.delete(session);
+    return json({ ended: true });
+  }
+  return json({ error: 'method_not_allowed' }, 405);
+}
+
 async function inbox(request, env, url) {
-  if (!(await authorized(request, env.INBOX_SERVICE_TOKEN))) return json({ error: 'unauthorized' }, 401);
   if (request.method === 'GET') {
     const cursor = url.searchParams.get('cursor');
     if (cursor && cursor.length > 1500) return json({ error: 'invalid_cursor' }, 400);
@@ -178,9 +267,22 @@ export default {
       const ready = Boolean(env.BUCKET && env.INBOX_DATA_KEY && env.INBOX_SERVICE_TOKEN);
       return json({ ready }, ready ? 200 : 503);
     }
-    if (url.pathname === '/internal/requests') {
-      try { return await inbox(request, env, url); }
-      catch { return json({ error: 'unavailable' }, 503); }
+    if (url.pathname === '/internal/requests' || url.pathname === '/internal/admin-credentials') {
+      try {
+        if (url.pathname === '/internal/admin-credentials') return await credentialAdmin(request, env);
+        if (!authorized(request, env.INBOX_SERVICE_TOKEN)) return json({ error: 'unauthorized' }, 401);
+        return await inbox(request, env, url);
+      } catch { return json({ error: 'unavailable' }, 503); }
+    }
+    if (['/admin/login', '/admin/requests', '/admin/session'].includes(url.pathname)) {
+      const headers = cors(request, true);
+      if (!headers) return json({ error: 'forbidden' }, 403);
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
+      try {
+        const response = await adminRoute(request, env, url);
+        for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
+        return response;
+      } catch { return json({ error: 'unavailable' }, 503, headers); }
     }
     if (url.pathname !== '/requests') return json({ error: 'not_found' }, 404);
     const headers = cors(request);

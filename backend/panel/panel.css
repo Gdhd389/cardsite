@@ -53,3 +53,9 @@ input[type=file]::file-selector-button{margin-right:.55rem;border:1px solid var(
 .summary-line span{color:var(--muted);font-size:.88rem}
 .record .contact{color:var(--green);overflow-wrap:anywhere}
 #more{margin-top:1rem}
+
+.access-panel{margin-bottom:1rem}
+.access-panel a{color:var(--green)}
+.access-info{display:grid;gap:.9rem;margin-top:1rem;max-width:36rem}
+.access-info p{margin:0}
+.access-info button{justify-self:start}

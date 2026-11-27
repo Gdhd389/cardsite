@@ -23,6 +23,19 @@
         </div>
         <button id="refresh" class="secondary" type="button">Обновить</button>
       </div>
+      <section class="panel access-panel" aria-labelledby="access-title">
+        <h2 id="access-title">Вход через GitHub Pages</h2>
+        <p>Сгенерируйте логин и пароль для <a href="https://gdhd389.github.io/cardsite/admin/">админки Card.site</a>.</p>
+        <button id="generate-access" class="secondary" type="button" disabled>Сгенерировать доступ</button>
+        <div id="new-access" class="access-info" hidden>
+          <p>Сохраните данные в менеджере паролей. Пароль показан один раз.</p>
+          <label>Логин<input id="new-login" type="text" readonly spellcheck="false"></label>
+          <label>Пароль<input id="new-password" type="text" readonly spellcheck="false"></label>
+          <button id="hide-access" class="secondary" type="button">Скрыть</button>
+        </div>
+        <p id="access-status" class="notice" role="status"></p>
+      </section>
+
       <section class="panel inbox" aria-labelledby="inbox-title">
         <div class="inbox-head"><h2 id="inbox-title">Входящие</h2><span id="count" class="count"></span></div>
         <p id="empty" hidden>Заявок пока нет.</p>

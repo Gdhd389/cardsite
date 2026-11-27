@@ -1,95 +1,55 @@
+import { mountInbox } from './inbox.js';
+
 const $ = id => document.getElementById(id);
-const records = $('records');
-const status = $('status');
-const more = $('more');
-const refresh = $('refresh');
-const stages = ['Новая', 'В работе', 'Закрыта'];
-const date = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' });
-let cursor = null;
-let busy = false;
+const inbox = mountInbox((path, options) => fetch('/api' + path, options));
+void inbox.load();
 
-function paragraph(className, text) {
-  const line = document.createElement('p');
-  line.className = className;
-  line.textContent = text;
-  return line;
+const generate = $('generate-access');
+const accessStatus = $('access-status');
+const newAccess = $('new-access');
+let configured = false;
+
+function hideAccess() {
+  $('new-login').value = '';
+  $('new-password').value = '';
+  newAccess.hidden = true;
 }
 
-function render(record) {
-  const detail = document.createElement('details');
-  detail.className = 'record';
-  const summary = document.createElement('summary');
-  const line = document.createElement('span');
-  line.className = 'summary-line';
-  const name = document.createElement('strong');
-  name.textContent = record.name;
-  const service = document.createElement('span');
-  service.textContent = record.service;
-  const state = document.createElement('span');
-  state.textContent = record.stage;
-  line.append(name, service, state);
-  summary.append(line);
-  const row = document.createElement('div');
-  row.className = 'record-head';
-  const time = document.createElement('time');
-  time.dateTime = new Date(record.received).toISOString();
-  time.textContent = date.format(record.received);
-  const select = document.createElement('select');
-  select.setAttribute('aria-label', 'Статус заявки');
-  for (const stage of stages) select.add(new Option(stage, stage, false, record.stage === stage));
-  select.addEventListener('change', async () => {
-    select.disabled = true;
-    const next = select.value;
-    try {
-      const result = await fetch('/api/requests', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id: record.id, stage: next }),
-      });
-      if (!result.ok) throw new Error('Status update failed');
-      record.stage = next;
-      state.textContent = next;
-      status.textContent = 'Статус сохранён.';
-    } catch {
-      select.value = record.stage;
-      status.textContent = 'Статус не сохранился. Обновите список и повторите.';
-    } finally {
-      select.disabled = false;
-    }
-  });
-  row.append(time, select);
-  detail.append(summary, row, paragraph('contact', record.contact), paragraph('task', record.task));
-  return detail;
-}
-
-async function load(append = false) {
-  if (busy || (append && !cursor)) return;
-  busy = true;
-  refresh.disabled = true;
-  more.disabled = true;
-  status.textContent = 'Загружаем заявки…';
+async function checkAccess() {
   try {
-    const url = '/api/requests' + (append ? '?cursor=' + encodeURIComponent(cursor) : '');
-    const response = await fetch(url, { cache: 'no-store' });
-    if (!response.ok) throw new Error('Inbox unavailable');
-    const result = await response.json();
-    const cards = result.requests.map(render);
-    if (append) records.append(...cards);
-    else records.replaceChildren(...cards);
-    cursor = result.nextCursor;
-    more.hidden = !cursor;
-    $('empty').hidden = records.childElementCount > 0;
-    $('count').textContent = String(records.childElementCount);
-    status.textContent = '';
+    const result = await fetch('/api/access', { cache: 'no-store' });
+    if (!result.ok) throw new Error('Access status unavailable');
+    const data = await result.json();
+    configured = data.configured;
+    generate.textContent = configured ? 'Сгенерировать новые данные' : 'Сгенерировать логин и пароль';
+    accessStatus.textContent = configured ? 'Текущий логин: ' + data.login : '';
+    generate.disabled = false;
   } catch {
-    status.textContent = 'Не удалось загрузить заявки. Попробуйте обновить список.';
-  } finally {
-    busy = false;
-    refresh.disabled = false;
-    more.disabled = false;
+    accessStatus.textContent = 'Не удалось проверить доступ. Обновите страницу.';
   }
 }
 
-refresh.addEventListener('click', () => void load());
-more.addEventListener('click', () => void load(true));
-void load();
+generate.addEventListener('click', async () => {
+  if (configured && !window.confirm('Создать новые данные? Текущий пароль и открытые сессии перестанут действовать.')) return;
+  generate.disabled = true;
+  hideAccess();
+  try {
+    const response = await fetch('/api/access', { method: 'POST', cache: 'no-store' });
+    if (!response.ok) throw new Error('Cannot generate credentials');
+    const pair = await response.json();
+    $('new-login').value = pair.login;
+    $('new-password').value = pair.password;
+    newAccess.hidden = false;
+    accessStatus.textContent = 'Новые данные готовы.';
+    configured = true;
+    generate.textContent = 'Сгенерировать новые данные';
+    $('new-login').focus();
+  } catch {
+    accessStatus.textContent = 'Не удалось получить данные. Обновите страницу перед повтором.';
+  } finally {
+    generate.disabled = false;
+  }
+});
+$('hide-access').addEventListener('click', hideAccess);
+addEventListener('pagehide', hideAccess);
+void checkAccess();

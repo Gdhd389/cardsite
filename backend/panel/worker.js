@@ -15,7 +15,8 @@ function error(status, message) {
 }
 
 async function requests(request, env, url) {
-  const target = new URL('/internal/requests', env.INBOX_API_ORIGIN);
+  const access = url.pathname === '/api/access';
+  const target = new URL(access ? '/internal/admin-credentials' : '/internal/requests', env.INBOX_API_ORIGIN);
   const cursor = url.searchParams.get('cursor');
   if (cursor) {
     if (cursor.length > 1500) return error(400, 'invalid_cursor');
@@ -23,13 +24,13 @@ async function requests(request, env, url) {
   }
   const headers = { Authorization: 'Bearer ' + env.INBOX_SERVICE_TOKEN };
   let body;
-  if (request.method === 'PATCH') {
-    if (request.headers.get('Origin') !== url.origin) return error(403, 'forbidden');
+  if (request.method !== 'GET' && request.headers.get('Origin') !== url.origin) return error(403, 'forbidden');
+  if (request.method === 'PATCH' && !access) {
     if (request.headers.get('Content-Type')?.split(';')[0].trim() !== 'application/json') return error(400, 'invalid_input');
     headers['Content-Type'] = 'application/json';
     if (!request.body) return error(400, 'invalid_input');
     body = request.body;
-  } else if (request.method !== 'GET') return error(405, 'method_not_allowed');
+  } else if (request.method !== 'GET' && !(access && request.method === 'POST')) return error(405, 'method_not_allowed');
   const upstream = await fetch(target, { method: request.method, headers, body, redirect: 'error' });
   return new Response(upstream.body, {
     status: upstream.status,
@@ -40,7 +41,7 @@ async function requests(request, env, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === '/api/requests') {
+    if (url.pathname === '/api/requests' || url.pathname === '/api/access') {
       if (!request.headers.get('oai-authenticated-user-id')) return error(401, 'unauthorized');
       try { return await requests(request, env, url); }
       catch { return error(503, 'unavailable'); }

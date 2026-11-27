@@ -4,6 +4,7 @@ const [entry, panel, archive, output] = process.argv.slice(2);
 const definitions = [
   ['/', 'text/html', panel, 'index.html'],
   ['/panel.js', 'text/javascript', panel, 'panel.js'],
+  ['/inbox.js', 'text/javascript', panel, 'inbox.js'],
   ['/panel.css', 'text/css', panel, 'panel.css'],
   ['/archive/', 'text/html', archive, 'index.html'],
   ['/archive/admin.js', 'text/javascript', archive, 'admin.js'],
