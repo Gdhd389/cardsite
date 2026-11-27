@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d0b">
+  <meta name="description" content="Card.site. Дизайн и разработка сайтов для бизнеса, от лендингов до интерактивных 3D-проектов.">
+  <title>Card.site — веб-студия</title>
+  <link rel="icon" href="assets/mark.png">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#work">К примерам сайтов</a>
+  <header class="header">
+    <div class="shell header-inner">
+      <a class="brand" href="#top" aria-label="Card.site, на главную">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Card<span class="brand-dot">.</span>site</span>
+      </a>
+      <nav aria-label="Разделы">
+        <a href="#work">Работы</a><a href="#services">Услуги</a><a href="#assembly">Как создаём сайт</a>
+      </nav>
+      <a class="button button-outline" href="#brief">Обсудить проект</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="flight office-flight" aria-label="Экскурсия по виртуальной студии">
+      <div class="stage office-stage">
+        <canvas id="office" aria-hidden="true"></canvas>
+        <div class="stage-shade" aria-hidden="true"></div>
+        <div class="shell stage-inner">
+          <div class="story" data-scene="0">
+            <p class="eyebrow"><span></span> Виртуальный офис веб-студии</p>
+            <h1>Зайдите<br>в <em>Card.site.</em></h1>
+            <p class="story-desc">Мы создаём сайты для бизнеса. Пройдите по студии и познакомьтесь с командой.</p>
+            <button class="button button-green" type="button" data-start-tour>Начать экскурсию</button>
+          </div>
+          <div class="story office-stop" data-scene="1" inert>
+            <p class="eyebrow"><span></span> Задача и макет</p>
+            <h2>Маркетолог<br>и <em>дизайнер.</em></h2>
+            <p class="story-desc">Маркетолог выясняет, что важно покупателю. Дизайнер превращает это в понятную страницу с заметным следующим шагом.</p>
+            <p class="story-benefit">Вы согласуете предложение и макет до разработки, когда правки внести проще.</p>
+          </div>
+          <div class="story office-stop" data-scene="2" inert>
+            <p class="eyebrow"><span></span> Разработка</p>
+            <h2><em>Программист.</em></h2>
+            <p class="story-desc">Программист превращает макет в рабочий сайт, подключает формы, проверяет загрузку и адаптирует страницы под разные экраны.</p>
+            <p class="story-benefit">Клиенты могут записаться с телефона, а заявки приходят на согласованный адрес или в CRM.</p>
+          </div>
+          <div class="story office-stop" data-scene="3" inert>
+            <p class="eyebrow"><span></span> Проверка перед запуском</p>
+            <h2><em>Тестировщик.</em></h2>
+            <p class="story-desc">Тестировщик отдельно проходит путь посетителя: находит услугу, заполняет форму и проверяет, что заявка дошла.</p>
+            <p class="story-benefit">Когда у каждого своя зона ответственности, проще найти проблему и исправить её до запуска. Клиентам достаётся проверенный путь до заявки.</p>
+            <a class="button button-green" href="#assembly">К сборке сайта</a>
+          </div>
+          <div class="stage-bottom">
+            <a class="scroll-cue" href="#assembly"><span aria-hidden="true"></span> <span>Листайте для экскурсии</span></a>
+            <div class="scene-picker" role="group" aria-label="Остановки экскурсии">
+              <button aria-label="Вход в студию" aria-pressed="true" data-jump="0"></button>
+              <button aria-label="Маркетолог и дизайнер" aria-pressed="false" data-jump="1"></button>
+              <button aria-label="Программист" aria-pressed="false" data-jump="2"></button>
+              <button aria-label="Тестировщик" aria-pressed="false" data-jump="3"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="flight assembly-flight" id="assembly" aria-label="Сборка сайта в 3D">
+      <div class="stage assembly-stage">
+        <div class="stage-glow" aria-hidden="true"></div>
+        <div class="assembly-grid" aria-hidden="true"></div>
+        <div class="assembly-fallback" aria-hidden="true">
+          <div class="preview-frame">
+            <div class="preview-nav">ТОЧКА СЕРВИСА</div>
+            <div class="preview-hero">Ходовая в порядке.</div>
+            <div class="preview-services">Диагностика · Ремонт · Сход-развал</div>
+            <div class="preview-form">Запись на диагностику</div>
+          </div>
+        </div>
+        <canvas id="world" aria-hidden="true"></canvas>
+        <div class="stage-shade" aria-hidden="true"></div>
+        <div class="shell stage-inner">
+          <div class="story" data-scene="0">
+            <p class="eyebrow"><span></span> Сборка сайта в 3D</p>
+            <h2>Начинаем<br><em>с нуля.</em></h2>
+            <p class="story-desc">Возьмём пример автосервиса. Задача сайта — объяснить, что входит в диагностику, и дать клиенту возможность записаться.</p>
+            <button type="button" class="button button-green" data-start-tour>Начать сборку</button>
+          </div>
+          <div class="story" data-scene="1" inert>
+            <p class="eyebrow"><span></span> Структура</p>
+            <h2>Собираем<br><em>структуру.</em></h2>
+            <p class="story-desc">Разбираемся, зачем люди придут на сайт. Затем раскладываем страницы и проверяем путь до заявки на прототипе.</p>
+            <p class="story-benefit">Вы видите, что войдёт в сайт, и можете поправить структуру до дизайна.</p>
+          </div>
+          <div class="story" data-scene="2" inert>
+            <p class="eyebrow"><span></span> Дизайн</p>
+            <h2>Даём сайту<br><em>характер.</em></h2>
+            <p class="story-desc">Подбираем типографику, изображения и движение. Показываем, как страницы выглядят на телефоне и компьютере.</p>
+            <p class="story-benefit">Клиенты быстрее понимают ваше предложение и видят, куда нажать.</p>
+          </div>
+          <div class="story" data-scene="3" inert>
+            <p class="eyebrow"><span></span> Разработка</p>
+            <h2>Оживляем<br><em>макет.</em></h2>
+            <p class="story-desc">Собираем страницы, подключаем формы и проверяем навигацию на разных экранах.</p>
+            <p class="story-benefit">Посетители могут выбрать услугу и оставить заявку с телефона.</p>
+          </div>
+          <div class="story" data-scene="4" inert>
+            <p class="eyebrow"><span></span> Запуск</p>
+            <h2>Готовим<br><em>к запуску.</em></h2>
+            <p class="story-desc">Проверяем, куда приходят заявки, настраиваем события аналитики и передаём доступы.</p>
+            <p class="story-benefit">Вы управляете сайтом и можете отследить обращения.</p>
+            <a class="button button-green" href="#work">Смотреть работы</a>
+          </div>
+          <div class="stage-bottom">
+            <a class="scroll-cue" href="#work"><span aria-hidden="true"></span> <span class="scroll-full">Листайте, чтобы собрать сайт</span><span class="scroll-short">К работам</span></a>
+            <div class="scene-picker" role="group" aria-label="Этапы сборки">
+              <button aria-label="Начало сборки" aria-pressed="true" data-jump="0"></button>
+              <button aria-label="Проектирование" aria-pressed="false" data-jump="1"></button>
+              <button aria-label="Дизайн" aria-pressed="false" data-jump="2"></button>
+              <button aria-label="Разработка" aria-pressed="false" data-jump="3"></button>
+              <button aria-label="Запуск" aria-pressed="false" data-jump="4"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="work section shell" id="work">
+      <div class="section-top">
+        <div><p class="eyebrow"><span></span> Портфолио</p><h2>Наши работы</h2></div>
+        <p>Посмотрите, как устроены сайты для клининга и архитектурного бюро.</p>
+      </div>
+      <div class="work-grid">
+        <a class="case case-direct" href="https://chisto-pro-studio.flaredcicada128.chatgpt.site" target="_blank" rel="noopener" aria-label="Чисто.Про — открыть сайт в новой вкладке">
+          <span class="case-visual chisto"><span class="mock"><span class="mock-brand">Чистый дом. Лёгкий день.</span><span class="mock-title">ЧИСТО.ПРО</span></span></span>
+        </a>
+        <article class="case case-preview">
+          <span class="case-visual forma"><span class="mock"><span class="mock-brand">Место для жизни.</span><span class="mock-title">ФОРМА</span></span></span>
+        </article>
+      </div>
+    </section>
+
+    <section class="section services" id="services">
+      <div class="shell">
+        <div class="section-top"><div><p class="eyebrow"><span></span> Услуги</p><h2>Что мы делаем</h2></div><p>Выберите задачу, чтобы посмотреть объём работ и добавить её в бриф.</p></div>
+        <div class="service-grid">
+          <div class="service-tabs" role="tablist" aria-label="Услуги">
+            <button role="tab" id="tab-launch" aria-controls="service-launch" aria-selected="true">Сайт с нуля <span aria-hidden="true">+</span></button>
+            <button role="tab" id="tab-redesign" aria-controls="service-redesign" aria-selected="false" tabindex="-1">Редизайн <span aria-hidden="true">+</span></button>
+            <button role="tab" id="tab-motion" aria-controls="service-motion" aria-selected="false" tabindex="-1">3D и анимация <span aria-hidden="true">+</span></button>
+          </div>
+          <div class="service-panels">
+            <div class="service-panel" id="service-launch" role="tabpanel" aria-labelledby="tab-launch">
+              <h3>Сайт с нуля</h3><p>Соберём лендинг под одну услугу или многостраничный сайт для всей компании.</p>
+              <ul><li>Структура и прототип</li><li>Дизайн и адаптивная разработка</li><li>Формы, аналитика и запуск</li></ul>
+              <a class="text-link" href="#brief" data-pick="Сайт с нуля">Добавить в бриф</a>
+            </div>
+            <div class="service-panel" hidden id="service-redesign" role="tabpanel" aria-labelledby="tab-redesign">
+              <h3>Редизайн</h3><p>Разберём, где посетителям трудно найти услугу, сравнить условия или связаться с вами.</p>
+              <ul><li>Разбор действующего сайта</li><li>Обновление структуры и дизайна</li><li>Проверка пути до заявки на телефоне</li></ul>
+              <a class="text-link" href="#brief" data-pick="Редизайн">Добавить в бриф</a>
+            </div>
+            <div class="service-panel" hidden id="service-motion" role="tabpanel" aria-labelledby="tab-motion">
+              <h3>3D и анимация</h3><p>Покажем продукт в объёме или проведём посетителя по интерактивной сцене, как в демонстрации сборки на этом сайте.</p>
+              <ul><li>Концепция и сценарий движения</li><li>WebGL-сцена и интерактивные объекты</li><li>Адаптация под мобильные устройства</li></ul>
+              <a class="text-link" href="#brief" data-pick="3D и анимация">Добавить в бриф</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section shell" id="process">
+      <div class="section-top"><div><p class="eyebrow"><span></span> Процесс</p><h2>Как мы работаем</h2></div></div>
+      <ol class="process">
+        <li><h3>Разбираем задачу</h3><p>Уточняем, кто придёт на сайт, что ему важно узнать и какое действие считаем заявкой.</p></li>
+        <li><h3>Показываем прототип</h3><p>Согласуем страницы, содержание и сценарий. После этого собираем дизайн и разрабатываем сайт.</p></li>
+        <li><h3>Готовим к запуску</h3><p>Проверяем формы и мобильную версию, настраиваем события аналитики и передаём доступы.</p></li>
+      </ol>
+      <div class="faq">
+        <h3>Частые вопросы</h3>
+        <div>
+          <details><summary>От чего зависит стоимость?</summary><p>От количества страниц, готовности материалов и сложности функций. В смете отдельно покажем разработку, домен, хостинг и поддержку, если она нужна.</p></details>
+          <details><summary>Зачем сайт, если нас уже находят на Картах?</summary><p>Карты помогают найти адрес и позвонить. Страница конкретной услуги может подробно объяснить цены и условия, показать примеры и дать понятный способ записаться.</p></details>
+          <details><summary>Что делать, если прошлый сайт не приносил заявок?</summary><p>Посмотрим, откуда приходили люди и какие действия отслеживались. Можно начать с одной услуги, проверить путь до заявки и заранее решить, что считать результатом.</p></details>
+          <details><summary>Что получим после запуска?</summary><p>Передадим доступы к сайту и согласованным сервисам. Сроки, объём работ и проверку форм на телефоне зафиксируем до начала разработки.</p></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="brief" id="brief">
+      <div class="shell brief-inner">
+        <div><p class="eyebrow"><span></span> Ваш проект</p><h2>Расскажите<br>о проекте.</h2><p>Соберите короткий бриф. Его можно скопировать или скачать для обсуждения с командой.</p></div>
+        <form id="brief-form">
+          <fieldset>
+            <legend>Что вам нужно?</legend>
+            <div class="choices">
+              <label><input type="radio" name="service" value="Сайт с нуля" checked><span>Сайт с нуля</span></label>
+              <label><input type="radio" name="service" value="Редизайн"><span>Редизайн</span></label>
+              <label><input type="radio" name="service" value="3D и анимация"><span>3D и анимация</span></label>
+            </div>
+          </fieldset>
+          <label class="field">Расскажите о задаче
+            <textarea name="task" rows="4" required maxlength="1800" placeholder="Чем занимается бизнес и что должен делать сайт?"></textarea>
+          </label>
+          <button type="submit" class="button button-black">Собрать бриф</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer shell">
+    <a href="#top" class="brand" aria-label="Card.site, наверх"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><span>Card<span class="brand-dot">.</span>site</span></a>
+    <span>Дизайн и разработка сайтов</span>
+    <a class="text-link" href="#top">Наверх</a>
+  </footer>
+
+  <dialog id="brief-dialog" aria-labelledby="brief-title">
+    <div class="dialog-inner">
+      <form method="dialog"><button class="close" aria-label="Закрыть">×</button></form>
+      <h2 id="brief-title">Бриф готов</h2>
+      <p>Сохраните текст, чтобы поделиться им с командой.</p>
+      <textarea id="brief-result" readonly rows="6" aria-label="Текст брифа"></textarea>
+      <div class="dialog-actions"><button class="button button-green" id="copy-brief">Скопировать</button><button class="button button-outline" id="download-brief">Скачать TXT</button></div>
+      <p id="brief-status" role="status"></p>
+    </div>
+  </dialog>
+</body>
+</html>
