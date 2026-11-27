@@ -1,7 +1,24 @@
 import { mountInbox } from './inbox.js';
 
 const $ = id => document.getElementById(id);
-const inbox = mountInbox((path, options) => fetch('/api' + path, options));
+const origin = 'https://cardsite-requests-api.flaredcicada128.chatgpt.site';
+
+async function ownerFetch(path, scope, options = {}) {
+  const access = await fetch('/api/ticket?scope=' + encodeURIComponent(scope), {
+    method: 'POST', cache: 'no-store',
+  });
+  if (!access.ok) throw new Error('Owner authorization unavailable');
+  const { ticket } = await access.json();
+  return fetch(origin + '/owner' + path, {
+    ...options,
+    credentials: 'omit',
+    headers: { ...options.headers, Authorization: 'Bearer ' + ticket },
+  });
+}
+
+const inbox = mountInbox((path, options) => ownerFetch(
+  path, options?.method === 'PATCH' ? 'update-request' : 'read-inbox', options
+));
 void inbox.load();
 
 const generate = $('generate-access');
@@ -17,7 +34,7 @@ function hideAccess() {
 
 async function checkAccess() {
   try {
-    const result = await fetch('/api/access', { cache: 'no-store' });
+    const result = await ownerFetch('/access', 'read-access', { cache: 'no-store' });
     if (!result.ok) throw new Error('Access status unavailable');
     const data = await result.json();
     configured = data.configured;
@@ -25,7 +42,7 @@ async function checkAccess() {
     accessStatus.textContent = configured ? 'Текущий логин: ' + data.login : '';
     generate.disabled = false;
   } catch {
-    accessStatus.textContent = 'Не удалось проверить доступ. Обновите страницу.';
+    accessStatus.textContent = 'Не удалось связаться с сервером. Нажмите «Обновить», чтобы повторить.';
   }
 }
 
@@ -34,7 +51,7 @@ generate.addEventListener('click', async () => {
   generate.disabled = true;
   hideAccess();
   try {
-    const response = await fetch('/api/access', { method: 'POST', cache: 'no-store' });
+    const response = await ownerFetch('/access', 'rotate-access', { method: 'POST', cache: 'no-store' });
     if (!response.ok) throw new Error('Cannot generate credentials');
     const pair = await response.json();
     $('new-login').value = pair.login;
@@ -52,4 +69,5 @@ generate.addEventListener('click', async () => {
 });
 $('hide-access').addEventListener('click', hideAccess);
 addEventListener('pagehide', hideAccess);
+$('refresh').addEventListener('click', () => { if (generate.disabled) void checkAccess(); });
 void checkAccess();

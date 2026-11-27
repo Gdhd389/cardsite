@@ -1,4 +1,5 @@
 const siteOrigin = 'https://gdhd389.github.io';
+const panelOrigin = 'https://cardsite-private-briefs.flaredcicada128.chatgpt.site';
 const types = ['Сайт с нуля', 'Редизайн', '3D и анимация'];
 const stages = ['Новая', 'В работе', 'Закрыта'];
 const requestId = /^(\d{13})-([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/;
@@ -21,9 +22,9 @@ function json(body, status = 200, headers = {}) {
   });
 }
 
-function cors(request, admin = false) {
-  return request.headers.get('Origin') === siteOrigin ? {
-    'Access-Control-Allow-Origin': siteOrigin,
+function cors(request, admin = false, origin = siteOrigin) {
+  return request.headers.get('Origin') === origin ? {
+    'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': admin ? 'GET, POST, PATCH, DELETE, OPTIONS' : 'POST, OPTIONS',
     'Access-Control-Allow-Headers': admin ? 'Content-Type, Authorization' : 'Content-Type',
     'Access-Control-Max-Age': '600',
@@ -166,7 +167,6 @@ async function credentials(env) {
 }
 
 async function credentialAdmin(request, env) {
-  if (!authorized(request, env.INBOX_SERVICE_TOKEN)) return json({ error: 'unauthorized' }, 401);
   const current = await credentials(env);
   if (request.method === 'GET') return json({ configured: Boolean(current), login: current?.data.login ?? null });
   if (request.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
@@ -230,6 +230,38 @@ async function adminRoute(request, env, url) {
   return json({ error: 'method_not_allowed' }, 405);
 }
 
+const ownerScopes = {
+  '/owner/access': { GET: 'read-access', POST: 'rotate-access' },
+  '/owner/requests': { GET: 'read-inbox', PATCH: 'update-request' },
+};
+
+async function readOwnerTicket(request, env, scope) {
+  const ticket = /^Bearer ([a-zA-Z0-9+/]{20,220})\.([a-f0-9]{64})$/.exec(request.headers.get('Authorization') ?? '');
+  if (!ticket || !/^[a-f0-9]{64}$/.test(env.INBOX_SERVICE_TOKEN ?? '')) return null;
+  const [, payload, hex] = ticket;
+  const signature = Uint8Array.from(hex.match(/../g), value => parseInt(value, 16));
+  const key = await crypto.subtle.importKey('raw', encoder.encode(env.INBOX_SERVICE_TOKEN), { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+  if (!(await crypto.subtle.verify('HMAC', key, signature, encoder.encode('cardsite-owner-v1.' + payload)))) return null;
+  const ticketData = JSON.parse(atob(payload));
+  const now = Date.now();
+  if (ticketData.scope !== scope || !Number.isSafeInteger(ticketData.exp) || ticketData.exp <= now
+    || ticketData.exp > now + 60_000 || !/^[0-9a-f-]{36}$/.test(ticketData.nonce)) return null;
+  return ticketData;
+}
+
+async function ownerRoute(request, env, url) {
+  const scope = ownerScopes[url.pathname][request.method];
+  if (!scope || typeof scope !== 'string') return json({ error: 'method_not_allowed' }, 405);
+  const ticket = await readOwnerTicket(request, env, scope);
+  if (!ticket) return json({ error: 'unauthorized' }, 401);
+  if (request.method !== 'GET') {
+    // Consume mutation tickets atomically before performing the operation.
+    const claim = await env.BUCKET.put('owner-tickets/' + ticket.nonce, '', { onlyIf: { etagDoesNotMatch: '*' } });
+    if (!claim) return json({ error: 'conflict' }, 409);
+  }
+  return url.pathname === '/owner/access' ? credentialAdmin(request, env) : inbox(request, env, url);
+}
+
 async function inbox(request, env, url) {
   if (request.method === 'GET') {
     const cursor = url.searchParams.get('cursor');
@@ -269,20 +301,24 @@ export default {
     }
     if (url.pathname === '/internal/requests' || url.pathname === '/internal/admin-credentials') {
       try {
-        if (url.pathname === '/internal/admin-credentials') return await credentialAdmin(request, env);
         if (!authorized(request, env.INBOX_SERVICE_TOKEN)) return json({ error: 'unauthorized' }, 401);
+        if (url.pathname === '/internal/admin-credentials') return await credentialAdmin(request, env);
         return await inbox(request, env, url);
       } catch { return json({ error: 'unavailable' }, 503); }
     }
-    if (['/admin/login', '/admin/requests', '/admin/session'].includes(url.pathname)) {
-      const headers = cors(request, true);
+    const owner = Object.hasOwn(ownerScopes, url.pathname);
+    if (owner || ['/admin/login', '/admin/requests', '/admin/session'].includes(url.pathname)) {
+      const headers = cors(request, true, owner ? panelOrigin : siteOrigin);
       if (!headers) return json({ error: 'forbidden' }, 403);
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
       try {
-        const response = await adminRoute(request, env, url);
+        const response = await (owner ? ownerRoute(request, env, url) : adminRoute(request, env, url));
         for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
         return response;
-      } catch { return json({ error: 'unavailable' }, 503, headers); }
+      } catch (e) {
+        console.warn('Inbox API request failed', url.pathname, e?.name ?? 'Error');
+        return json({ error: 'unavailable' }, 503, headers);
+      }
     }
     if (url.pathname !== '/requests') return json({ error: 'not_found' }, 404);
     const headers = cors(request);
