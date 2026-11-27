@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#0d100d">
+  <title>Заявки — Card.site</title>
+  <link rel="stylesheet" href="/panel.css">
+  <script type="module" src="/panel.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top-inner"><strong>Card<span>.</span>site</strong><a href="/archive/">Архив брифов</a></div>
+  </header>
+  <main class="wrap">
+    <section id="dashboard" aria-labelledby="dashboard-title">
+      <div class="dashboard-head">
+        <div class="intro">
+          <p class="label">Внутренняя панель</p>
+          <h1 id="dashboard-title">Заявки</h1>
+          <p>Здесь появляются заявки с Card.site. Откройте заявку, чтобы увидеть контакты и задачу.</p>
+        </div>
+        <button id="refresh" class="secondary" type="button">Обновить</button>
+      </div>
+      <section class="panel inbox" aria-labelledby="inbox-title">
+        <div class="inbox-head"><h2 id="inbox-title">Входящие</h2><span id="count" class="count"></span></div>
+        <p id="empty" hidden>Заявок пока нет.</p>
+        <div id="records"></div>
+        <button id="more" class="secondary" type="button" hidden>Показать ещё</button>
+        <p id="status" class="notice" role="status"></p>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

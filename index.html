@@ -8,7 +8,7 @@
   <title>Card.site — веб-студия</title>
   <link rel="icon" href="assets/mark.png">
   <link rel="stylesheet" href="styles.css">
-  <script type="module" src="main.js?v=brief-2"></script>
+  <script type="module" src="main.js?v=requests-1"></script>
 </head>
 <body>
   <a class="skip" href="#work">К примерам сайтов</a>
@@ -194,8 +194,8 @@
 
     <section class="brief" id="brief">
       <div class="shell brief-inner">
-        <div><p class="eyebrow"><span></span> Ваш проект</p><h2>Расскажите<br>о проекте.</h2><p>Соберите бриф в браузере. Скопируйте текст или скачайте TXT и передайте его команде.</p></div>
-        <form id="brief-form">
+        <div><p class="eyebrow"><span></span> Ваш проект</p><h2>Расскажите<br>о проекте.</h2><p>Расскажите, какой сайт нужен, и оставьте контакт. Команда получит заявку и сможет с вами связаться.</p></div>
+        <form id="brief-form" aria-label="Заявка на сайт">
           <fieldset>
             <legend>Что вам нужно?</legend>
             <div class="choices">
@@ -204,10 +204,21 @@
               <label><input type="radio" name="service" value="3D и анимация"><span>3D и анимация</span></label>
             </div>
           </fieldset>
+          <div class="brief-contacts">
+            <label class="field">Ваше имя
+              <input id="brief-name" type="text" autocomplete="name" required maxlength="100" placeholder="Как к вам обращаться">
+            </label>
+            <label class="field">Контакт для ответа
+              <input id="brief-contact" type="text" required minlength="3" maxlength="130" placeholder="Telegram, телефон или email">
+            </label>
+          </div>
           <label class="field">Расскажите о задаче
             <textarea id="brief-task" rows="4" required maxlength="1800" placeholder="Чем занимается бизнес и что должен делать сайт?"></textarea>
           </label>
-          <button id="brief-submit" type="submit" class="button button-black" disabled>Собрать бриф</button>
+          <input id="brief-website" type="text" autocomplete="off" hidden tabindex="-1" aria-hidden="true">
+          <label class="brief-agree"><input id="brief-agree" type="checkbox" required><span>Согласен на обработку указанного контакта для ответа на заявку.</span></label>
+          <button id="brief-submit" type="submit" class="button button-black" disabled>Отправить заявку</button>
+          <p id="brief-status" class="brief-status" role="status" aria-live="polite"></p>
         </form>
       </div>
     </section>
@@ -219,15 +230,5 @@
     <a class="text-link" href="#top">Наверх</a>
   </footer>
 
-  <dialog id="brief-dialog" aria-labelledby="brief-title">
-    <div class="dialog-inner">
-      <form method="dialog"><button class="close" aria-label="Закрыть">×</button></form>
-      <h2 id="brief-title">Бриф готов</h2>
-      <p>Сохраните текст, чтобы поделиться им с командой.</p>
-      <textarea id="brief-result" readonly rows="6" aria-label="Текст брифа"></textarea>
-      <div class="dialog-actions"><button class="button button-green" id="copy-brief">Скопировать</button><button class="button button-outline" id="download-brief">Скачать TXT</button></div>
-      <p id="brief-status" role="status"></p>
-    </div>
-  </dialog>
 </body>
 </html>

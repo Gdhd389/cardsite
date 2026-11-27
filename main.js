@@ -123,39 +123,71 @@ const brief = document.querySelector('#brief-form');
 document.querySelectorAll('[data-pick]').forEach(link => link.addEventListener('click', () => {
   brief.elements.service.value = link.dataset.pick;
 }));
-const briefDialog = document.querySelector('#brief-dialog');
-const briefResult = document.querySelector('#brief-result');
+const submissionURL = 'https://cardsite-requests-api.flaredcicada128.chatgpt.site/requests';
+const submit = document.querySelector('#brief-submit');
 const briefStatus = document.querySelector('#brief-status');
 const task = document.querySelector('#brief-task');
-task.addEventListener('input', () => task.setCustomValidity(''));
-brief.addEventListener('submit', event => {
+const briefName = document.querySelector('#brief-name');
+const briefContact = document.querySelector('#brief-contact');
+let pending;
+let submitting = false;
+
+for (const input of [task, briefName, briefContact]) {
+  input.addEventListener('input', () => input.setCustomValidity(''));
+}
+
+function readDraft() {
+  return {
+    service: brief.elements.service.value,
+    name: briefName.value.trim(),
+    contact: briefContact.value.trim(),
+    task: task.value.trim(),
+    agree: document.querySelector('#brief-agree').checked,
+    website: document.querySelector('#brief-website').value,
+  };
+}
+
+brief.addEventListener('submit', async event => {
   event.preventDefault();
-  if (!task.value.trim()) {
-    task.setCustomValidity('Опишите задачу для сайта.');
-    task.reportValidity();
+  if (submitting) return;
+  const fields = readDraft();
+  const invalid = !fields.name ? briefName : fields.contact.length < 3 ? briefContact : !fields.task ? task : null;
+  if (invalid) {
+    invalid.setCustomValidity(invalid === briefName ? 'Укажите ваше имя.'
+      : invalid === briefContact ? 'Укажите контакт для ответа.' : 'Опишите задачу для сайта.');
+    invalid.reportValidity();
     return;
   }
-  briefResult.value = 'Бриф на разработку сайта\n\nЗадача: ' + brief.elements.service.value + '\n\n' + task.value.trim();
-  briefStatus.textContent = '';
-  briefDialog.showModal();
-});
-document.querySelector('#brief-submit').disabled = false;
-document.querySelector('#copy-brief').addEventListener('click', async () => {
+  const fingerprint = JSON.stringify(fields);
+  if (pending?.fingerprint !== fingerprint || Date.now() - pending.created > 20 * 60 * 60 * 1000) {
+    const created = Date.now();
+    pending = { created, fingerprint, id: created + '-' + crypto.randomUUID() };
+  }
+
+  submit.disabled = true;
+  submitting = true;
+  briefStatus.textContent = 'Отправляем заявку…';
   try {
-    await navigator.clipboard.writeText(briefResult.value);
-    briefStatus.textContent = 'Бриф скопирован.';
+    const response = await fetch(submissionURL, {
+      method: 'POST',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...fields, id: pending.id }),
+      signal: AbortSignal.timeout(12000),
+    });
+    if (response.status === 429) {
+      briefStatus.textContent = 'Слишком много попыток. Подождите минуту и повторите.';
+      return;
+    }
+    if (!response.ok || (await response.json()).accepted !== true) throw new Error('Submission failed');
+    if (JSON.stringify(readDraft()) === fingerprint) brief.reset();
+    pending = undefined;
+    briefStatus.textContent = 'Заявка отправлена. Команда свяжется с вами по указанному контакту.';
   } catch {
-    briefResult.focus();
-    briefResult.select();
-    briefStatus.textContent = 'Текст выделен. Скопируйте его через меню или сочетание клавиш.';
+    briefStatus.textContent = 'Не удалось подтвердить отправку. Проверьте интернет и попробуйте ещё раз.';
+  } finally {
+    submitting = false;
+    submit.disabled = false;
   }
 });
-document.querySelector('#download-brief').addEventListener('click', () => {
-  const url = URL.createObjectURL(new Blob([briefResult.value], { type: 'text/plain;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'brief-cardsite.txt';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  briefStatus.textContent = 'Файл брифа подготовлен.';
-});
+submit.disabled = false;
