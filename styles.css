@@ -89,14 +89,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible,textarea:focus-visibl
 .work-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1rem,2.2vw,2.4rem)}
 .case{border:1px solid var(--line);background:#111511;border-radius:6px;text-align:left;padding:0;overflow:hidden;transition:transform .3s,border-color .3s}
 .case-direct:hover{transform:translateY(-5px);border-color:#80b959}
-.case-direct,.case-preview{display:grid}
+.case-direct{display:grid}
 .case-visual{display:flex;position:relative;isolation:isolate;min-height:clamp(15rem,29vw,28rem);overflow:hidden;align-items:end;padding:6%;background:#29352a}
 .case-visual::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--photo) center/cover no-repeat;transition:transform .65s cubic-bezier(.2,.75,.2,1)}
 .case-visual::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#080d09d9,transparent 87%),linear-gradient(0deg,#080d09a0,transparent 85%)}
 .case-direct:hover .case-visual::before{transform:scale(1.05)}
 .chisto{--photo:url('assets/chisto-pro.webp');background-color:#38453c}
 .case-visual.chisto::after{background:linear-gradient(90deg,#081710cf,transparent 88%),linear-gradient(0deg,#081710ad,transparent 85%)}
-.forma{--photo:url('assets/forma.webp');background:#343a35}
+.case-visual.orbit{background:radial-gradient(ellipse at 72% 38%,#364b25,transparent 59%),#111910}
+.case-visual.orbit::before{background:url('assets/orbit-island.png') 73% 39%/clamp(122px,16vw,255px) auto no-repeat}
+.case-visual.orbit::after{background:linear-gradient(0deg,#0d150ce8,transparent 61%)}
 .mock{display:grid;gap:.75rem;line-height:1;width:100%}
 .mock-brand{font-size:.7rem;letter-spacing:.1em;font-weight:800;margin-bottom:.2rem}
 .mock-brand span{color:var(--green);padding-inline:.2em}
