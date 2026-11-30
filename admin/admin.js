@@ -1,6 +1,6 @@
 import { mountInbox } from './inbox.js?v=2';
+import { apiFetch } from '../api-client.js';
 
-const api = 'https://cardsite-requests-api.flaredcicada128.chatgpt.site/admin';
 const $ = id => document.getElementById(id);
 const form = $('login-form');
 const submit = $('login-submit');
@@ -17,7 +17,7 @@ let authentication = 0;
 const inbox = mountInbox(async (path, options) => {
   const session = token;
   if (!session) throw new Error('No active session');
-  const response = await fetch(api + path, {
+  const response = await apiFetch('/admin' + path, {
     ...options,
     credentials: 'omit',
     headers: { ...options?.headers, Authorization: 'Bearer ' + session },
@@ -44,7 +44,7 @@ function clearSession(message = '', focus = true) {
 function closeSession(message, focus = true) {
   const active = token;
   clearSession(message, focus);
-  if (active) void fetch(api + '/session', {
+  if (active) void apiFetch('/admin/session', {
     method: 'DELETE',
     credentials: 'omit',
     headers: { Authorization: 'Bearer ' + active },
@@ -64,7 +64,7 @@ if (window.top !== window.self) {
     const body = JSON.stringify({ login: login.value.trim(), password: password.value });
     password.value = '';
     try {
-      const response = await fetch(api + '/login', {
+      const response = await apiFetch('/admin/login', {
         method: 'POST',
         credentials: 'omit',
         headers: { 'Content-Type': 'application/json' },
