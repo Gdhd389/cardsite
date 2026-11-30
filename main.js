@@ -1,4 +1,5 @@
 import { createOffice } from './office.js';
+import { apiFetch } from './api-client.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -123,7 +124,6 @@ const brief = document.querySelector('#brief-form');
 document.querySelectorAll('[data-pick]').forEach(link => link.addEventListener('click', () => {
   brief.elements.service.value = link.dataset.pick;
 }));
-const submissionURL = 'https://cardsite-requests-api.flaredcicada128.chatgpt.site/requests';
 const submit = document.querySelector('#brief-submit');
 const briefStatus = document.querySelector('#brief-status');
 const task = document.querySelector('#brief-task');
@@ -168,7 +168,7 @@ brief.addEventListener('submit', async event => {
   submitting = true;
   briefStatus.textContent = 'Отправляем заявку…';
   try {
-    const response = await fetch(submissionURL, {
+    const response = await apiFetch('/requests', {
       method: 'POST',
       credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
