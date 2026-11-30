@@ -1,5 +1,4 @@
 import { createOffice } from './office.js';
-import { apiFetch } from './api-client.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -168,7 +167,7 @@ brief.addEventListener('submit', async event => {
   submitting = true;
   briefStatus.textContent = 'Отправляем заявку…';
   try {
-    const response = await apiFetch('/requests', {
+    const response = await fetch('https://cardsite-requests-api.flaredcicada128.chatgpt.site/requests', {
       method: 'POST',
       credentials: 'omit',
       headers: { 'Content-Type': 'application/json' },
