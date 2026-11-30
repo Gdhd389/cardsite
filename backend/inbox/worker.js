@@ -1,4 +1,4 @@
-const siteOrigin = 'https://gdhd389.github.io';
+const siteOrigin = 'https://card-site.deploya.ru';
 const panelOrigin = 'https://cardsite-private-briefs.flaredcicada128.chatgpt.site';
 const types = ['Сайт с нуля', 'Редизайн', '3D и анимация'];
 const stages = ['Новая', 'В работе', 'Закрыта'];
