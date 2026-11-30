@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; connect-src https://cardsite-requests-api.flaredcicada128.chatgpt.site; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Card.site API bridge</title>
+</head>
+<body>
+<script>
+(() => {
+  const api = 'https://cardsite-requests-api.flaredcicada128.chatgpt.site';
+  const channel = 'cardsite-api-v1';
+  const allowedPaths = [
+    /^\/requests$/,
+    /^\/admin\/login$/,
+    /^\/admin\/requests(?:\?.*)?$/,
+    /^\/admin\/session$/
+  ];
+  const allowedMethods = new Set(['GET', 'POST', 'PATCH', 'DELETE']);
+
+  function validOrigin(origin) {
+    try {
+      const url = new URL(origin);
+      return url.protocol === 'https:' ||
+        (url.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(url.hostname));
+    } catch {
+      return false;
+    }
+  }
+
+  addEventListener('message', async event => {
+    const msg = event.data;
+    if (!msg || msg.channel !== channel || typeof msg.id !== 'string' || !validOrigin(event.origin)) return;
+    if (!allowedPaths.some(re => re.test(msg.path || ''))) return;
+
+    const method = String(msg.method || 'GET').toUpperCase();
+    if (!allowedMethods.has(method)) return;
+
+    const headers = {};
+    if (msg.headers && typeof msg.headers === 'object') {
+      if (typeof msg.headers['Content-Type'] === 'string') headers['Content-Type'] = msg.headers['Content-Type'];
+      if (typeof msg.headers.Authorization === 'string') headers.Authorization = msg.headers.Authorization;
+    }
+
+    try {
+      const response = await fetch(api + msg.path, {
+        method,
+        credentials: 'omit',
+        headers,
+        body: method === 'GET' || method === 'DELETE' ? undefined : msg.body,
+        cache: 'no-store'
+      });
+      const body = await response.text();
+      event.source?.postMessage({
+        channel,
+        id: msg.id,
+        ok: true,
+        status: response.status,
+        body
+      }, event.origin);
+    } catch {
+      event.source?.postMessage({
+        channel,
+        id: msg.id,
+        ok: false,
+        status: 0,
+        body: ''
+      }, event.origin);
+    }
+  });
+
+  parent.postMessage({ channel, ready: true }, '*');
+})();
+</script>
+</body>
+</html>
